@@ -1,27 +1,111 @@
-@import url("/assets/iosevka/Iosevka.css");
-@import url("/assets/iosevka_aile/IosevkaAile.css");
+@import url("/assets/fonts/MapleMono/MapleMono.css");
+@import url("/assets/fonts/Allo/allo.css");
+@import url("/assets/fonts/MaterialSymbols/MaterialSymbolsRounded.css");
 
 :root {
     color-scheme: light dark;
 
     /* Fonts */
-    --f-mono: "Iosevka";
-    --f-sans: "Iosevka Aile";
+    --f-mono: "Maple Mono Normal", monospace;
+    --f-sans: "Allo", system-ui, sans-serif;
+    --f-display: "Allo Variable", "Allo", system-ui, sans-serif;
 
     /* Colours */
-    --c-bg: light-dark(#fcf7f3, #262622);
-    --c-bg--elevation-slight: color-mix(in oklch, var(--c-bg) 100%, contrast-color(var(--c-bg)) 15%);
-    --c-bg--elevation-medium: color-mix(in oklch, var(--c-bg) 100%, contrast-color(var(--c-bg)) 20%);
+    /* -- Legacy Colours -- */
+    --c-bg: var(--md-sys-color-background);
+    --c-bg--elevation-slight: var(--md-sys-color-surface);
+    --c-bg--elevation-medium: var(--md-sys-color-surface-container);
 
-    --c-fg: light-dark(#262622, #fcf7f3);
-    --c-outline: light-dark(#23231f, #ece0d7);
-    --c-emphasis: light-dark(#7c0b65, #f65fd6);
-    --c-emphasis-fg: #fcf7f3;
-    --c-danger: #3cbfe7;
-    --c-danger-fg: #262622;
+    --c-fg: var(--md-sys-color-on-background);
+    --c-outline: var(--md-sys-color-outline);
+    --c-emphasis: var(--md-sys-color-primary);
+    --c-emphasis-fg: var(--md-sys-color-on-primary);
+    --c-danger: var(--md-sys-color-error);
+    --c-danger-fg: var(--md-sys-color-on-error);
 
-    /* Border radii*/
-    --r-slight: 10px;
+    /* -- Material colours -- */
+    --md-sys-color-primary: light-dark(rgb(138 74 100), rgb(138 74 100));
+    --md-sys-color-surface-tint: light-dark(rgb(138 74 100), rgb(138 74 100));
+    --md-sys-color-on-primary: light-dark(rgb(255 255 255), rgb(255 255 255));
+    --md-sys-color-primary-container: light-dark(rgb(255 217 228), rgb(255 217 228));
+    --md-sys-color-on-primary-container: light-dark(rgb(111 51 76), rgb(111 51 76));
+    --md-sys-color-secondary: light-dark(rgb(115 87 96), rgb(115 87 96));
+    --md-sys-color-on-secondary: light-dark(rgb(255 255 255), rgb(255 255 255));
+    --md-sys-color-secondary-container: light-dark(rgb(255 217 228), rgb(255 217 228));
+    --md-sys-color-on-secondary-container: light-dark(rgb(90 63 73), rgb(90 63 73));
+    --md-sys-color-tertiary: light-dark(rgb(125 86 54), rgb(125 86 54));
+    --md-sys-color-on-tertiary: light-dark(rgb(255 255 255), rgb(255 255 255));
+    --md-sys-color-tertiary-container: light-dark(rgb(255 220 196), rgb(255 220 196));
+    --md-sys-color-on-tertiary-container: light-dark(rgb(98 63 33), rgb(98 63 33));
+    --md-sys-color-error: light-dark(rgb(186 26 26), rgb(186 26 26));
+    --md-sys-color-on-error: light-dark(rgb(255 255 255), rgb(255 255 255));
+    --md-sys-color-error-container: light-dark(rgb(255 218 214), rgb(255 218 214));
+    --md-sys-color-on-error-container: light-dark(rgb(147 0 10), rgb(147 0 10));
+    --md-sys-color-background: light-dark(rgb(255 248 248), rgb(255 248 248));
+    --md-sys-color-on-background: light-dark(rgb(33 25 28), rgb(33 25 28));
+    --md-sys-color-surface: light-dark(rgb(255 248 248), rgb(255 248 248));
+    --md-sys-color-on-surface: light-dark(rgb(33 25 28), rgb(33 25 28));
+    --md-sys-color-surface-variant: light-dark(rgb(242 221 226), rgb(242 221 226));
+    --md-sys-color-on-surface-variant: light-dark(rgb(81 67 71), rgb(81 67 71));
+    --md-sys-color-outline: light-dark(rgb(131 115 119), rgb(131 115 119));
+    --md-sys-color-outline-variant: light-dark(rgb(213 194 198), rgb(213 194 198));
+    --md-sys-color-shadow: light-dark(rgb(0 0 0), rgb(0 0 0));
+    --md-sys-color-scrim: light-dark(rgb(0 0 0), rgb(0 0 0));
+    --md-sys-color-inverse-surface: light-dark(rgb(55 46 49), rgb(55 46 49));
+    --md-sys-color-inverse-on-surface: light-dark(rgb(253 237 240), rgb(253 237 240));
+    --md-sys-color-inverse-primary: light-dark(rgb(255 176 204), rgb(255 176 204));
+    --md-sys-color-primary-fixed: light-dark(rgb(255 217 228), rgb(255 217 228));
+    --md-sys-color-on-primary-fixed: light-dark(rgb(57 7 32), rgb(57 7 32));
+    --md-sys-color-primary-fixed-dim: light-dark(rgb(255 176 204), rgb(255 176 204));
+    --md-sys-color-on-primary-fixed-variant: light-dark(rgb(111 51 76), rgb(111 51 76));
+    --md-sys-color-secondary-fixed: light-dark(rgb(255 217 228), rgb(255 217 228));
+    --md-sys-color-on-secondary-fixed: light-dark(rgb(42 21 29), rgb(42 21 29));
+    --md-sys-color-secondary-fixed-dim: light-dark(rgb(226 189 200), rgb(226 189 200));
+    --md-sys-color-on-secondary-fixed-variant: light-dark(rgb(90 63 73), rgb(90 63 73));
+    --md-sys-color-tertiary-fixed: light-dark(rgb(255 220 196), rgb(255 220 196));
+    --md-sys-color-on-tertiary-fixed: light-dark(rgb(47 20 0), rgb(47 20 0));
+    --md-sys-color-tertiary-fixed-dim: light-dark(rgb(240 188 150), rgb(240 188 150));
+    --md-sys-color-on-tertiary-fixed-variant: light-dark(rgb(98 63 33), rgb(98 63 33));
+    --md-sys-color-surface-dim: light-dark(rgb(230 214 217), rgb(230 214 217));
+    --md-sys-color-surface-bright: light-dark(rgb(255 248 248), rgb(255 248 248));
+    --md-sys-color-surface-container-lowest: light-dark(rgb(255 255 255), rgb(255 255 255));
+    --md-sys-color-surface-container-low: light-dark(rgb(255 240 243), rgb(255 240 243));
+    --md-sys-color-surface-container: light-dark(rgb(250 234 237), rgb(250 234 237));
+    --md-sys-color-surface-container-high: light-dark(rgb(244 228 232), rgb(244 228 232));
+    --md-sys-color-surface-container-highest: light-dark(rgb(238 223 226), rgb(238 223 226));
+
+    /* Motion springs */
+    --md-motion-expressive-fast-spatial: 350ms cubic-bezier(0.42, 1.67, 0.21, 0.90);
+    --md-motion-expressive-default-spatial: 500ms cubic-bezier(0.38, 1.21, 0.22, 1.00);
+    --md-motion-expressive-slow-spatial: 650ms cubic-bezier(0.39, 1.29, 0.35, 0.98);
+    --md-motion-expressive-fast-effects: 150ms cubic-bezier(0.31, 0.94, 0.34, 1.00);
+    --md-motion-expressive-default-effects: 200ms cubic-bezier(0.34, 0.80, 0.34, 1.00);
+    --md-motion-expressive-slow-effects: 300ms cubic-bezier(0.34, 0.88, 0.34, 1.00);
+    --md-motion-standard-fast-spatial: 350ms cubic-bezier(0.27, 1.06, 0.18, 1.00);
+    --md-motion-standard-default-spatial: 500ms cubic-bezier(0.27, 1.06, 0.18, 1.00);
+    --md-motion-standard-slow-spatial: 750ms cubic-bezier(0.27, 1.06, 0.18, 1.00);
+    --md-motion-standard-fast-effects: 150ms cubic-bezier(0.31, 0.94, 0.34, 1.00);
+    --md-motion-standard-default-effects: 200ms cubic-bezier(0.34, 0.80, 0.34, 1.00);
+    --md-motion-standard-slow-effects: 300ms cubic-bezier(0.34, 0.88, 0.34, 1.00);
+
+    /* Border radii */
+    --r-slight: var(--md-corner-sm);
+    --md-corner-xs: 0.25rem;
+    --md-corner-sm: 0.5rem;
+    --md-corner-md: 0.75rem;
+    --md-corner-lg: 1rem;
+    --md-corner-li: 1.25rem;
+    --md-corner-xl: 1.75rem;
+    --md-corner-xli: 2rem;
+    --md-corner-xxl: 3rem;
+    --md-corner-rounded: 50%;
+    --md-corner-none: 0;
+
+    /* -------------------------- */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    interpolate-size: allow-keywords;
 }
 
 * {
@@ -29,7 +113,6 @@
 }
 
 body {
-    margin: 0;
     overflow-x: hidden;
     overflow-y: scroll;
     min-height: 100vh;
@@ -51,7 +134,7 @@ body {
 
 p {
     text-wrap: pretty;
-    font-family: var(--f-sans), sans-serif;
+    font-family: var(--f-sans);
 }
 
 main {
@@ -66,11 +149,12 @@ ul {
 
 li::marker {
     content: "* ";
-    font-family: var(--f-mono), monospace;
+    font-family: var(--f-mono);
 }
 
-h1 {
-    font-weight: 800;
+:is(h1, h2, h3) {
+    font-family: var(--f-display);
+    font-weight: 600;
 }
 
 a:link {
@@ -99,8 +183,9 @@ div#atproto-leaflet {
     box-sizing: border-box;
     position: relative;
 
-    padding: 5px 10px;
-    outline: 2px solid var(--c-outline);
+    padding: 0px 10px;
+    border: 2px solid var(--c-outline);
+    border-radius: var(--md-corner-md);
     &:not(:first-child) { margin-top: 1rem; }
 
     & .base-anchor {
@@ -149,9 +234,16 @@ div#atproto-leaflet {
     & img {
         max-width: 100%;
     }
+
+    & .meta {
+        display: flex;
+        align-items: center;
+        flex-direction: row;
+        gap: .5rem;
+    }
 }
 
-.show-hover { opacity: .2; transition: opacity .2s; }
+.show-hover { opacity: .2; transition: opacity var(--md-motion-expressive-default-effects); }
 .log:hover .show-hover {
     opacity: 1;
 }
@@ -163,7 +255,11 @@ footer:hover .show-hover {
 .log {
     display: flex;
     flex-direction: column;
-    & button { margin-top: 1rem; &:last-child { margin-bottom: 1rem; }}
+    & button {
+        margin-top: .5rem;
+
+        &:last-child { margin-bottom: .5rem; }
+    }
 }
 
 time {
@@ -189,17 +285,23 @@ form {
         height: 5rem;
 
         padding: .6rem;
-        font-size: 1.5em;
+        font-size: 16px;
 
         border: none;
+        font-family: var(--f-mono);
+        background-color: var(--md-sys-color-surface-container-high);
 
         &:focus, &:focus-visible {
-            outline: 2px solid var(--c-emphasis);
+            outline: 2px solid var(--md-sys-color-outline);
         }
     }
 
     & > label {
         font-style: italic;
+    }
+
+    & input[type=checkbox] {
+        accent-color: var(--md-sys-color-primary);
     }
 
     & input:not([type="submit"]) {
@@ -249,9 +351,7 @@ form {
     }
 }
 
-nav ul { padding: 0; }
-
-nav:has(li > a.router-link) ul {
+nav {
     list-style-type: none;
 
     display: flex;
@@ -259,7 +359,7 @@ nav:has(li > a.router-link) ul {
     justify-content: space-between;
     align-items: center;
 
-    gap: 2rem;
+    gap: .25rem;
 
     & li::marker {
         content: "";
@@ -267,26 +367,78 @@ nav:has(li > a.router-link) ul {
 }
 
 
-nav li:has(a.router-link) {
+nav .router-link {
     display: inline-block;
     width: 100%;
 
-    background-color: color-mix(in oklab, var(--c-emphasis) 100%, transparent 50%);
-    & * { color: var(--c-emphasis-fg); }
+    background-color: color-mix(in oklab, var(--c-emphasis) 75%, transparent 25%);
+    color: var(--c-emphasis-fg);
+
+    &[aria-selected=true] {
+        border-radius: 16px;
+    }
 }
 
-:is(nav li:has(a.router-link), button) {
-    &:is(button) {
-        background-color: var(--c-bg--elevation-slight);
-        border: 1px solid var(--c-outline);
+:is(button, .button) {
+    --layer-hover: 0;
+    --layer-pressed: 0;
+    --layer-focus: 0;
+    --layer-disabled: 0;
+    --layer: min(1, calc(var(--layer-hover) * 0.08 + var(--layer-pressed) * 0.12 + var(--layer-focus) * 0.12 + var(--layer-disabled) * 0.12));
+    position: relative;
+
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: var(--md-sys-color-scrim);
+        opacity: var(--layer);
+        transition: opacity var(--md-motion-expressive-fast-effects);
+        pointer-events: none;
     }
 
-    font-family: var(--f-mono), monospace;
-    border-radius: 0; /* webkit moment */
-    color: var(--c-fg);
+    &:is(.router-link) {
+        background-color: var(--md-sys-color-primary);
+        color: var(--md-sys-color-on-primary);
+    }
 
-    padding-block: .2rem;
-    padding-inline: .4rem;
+    &:hover   { --layer-hover: 1; }
+    &:active  { --layer-pressed: 1; }
+    &:focus-visible { --layer-focus: 1; }
+    &:disabled { --layer-disabled: 1; }
+
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+
+    &:not(.icon) {
+        font-family: var(--f-sans);
+    }
+
+    &.icon {
+        --size: attr(data-size px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        text-decoration: none;
+        background-color: transparent;
+        color: var(--md-sys-color-on-surface-variant);
+        
+        border-radius: var(--size);
+        aspect-ratio: 1/1;
+
+        width: var(--size);
+        height: var(--size);
+    }
+
+    border-radius: var(--md-corner-sm);
+
+    transition: border-radius var(--md-motion-expressive-fast-effects);
+
+    border: unset;
+
+    padding: .4rem .6rem;
     text-align: center;
 }
 

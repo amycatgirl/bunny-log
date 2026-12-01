@@ -1,0 +1,7 @@
+;; cljfmt configuration: `pnpm format` to fix, `pnpm format:check` to verify.
+{:function-arguments-indentation :community
+ :indentation? true
+ :remove-surrounding-whitespace? true
+ :remove-trailing-whitespace? true
+ :insert-missing-whitespace? true
+ :remove-consecutive-blank-lines? true}

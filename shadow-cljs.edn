@@ -1,0 +1,9 @@
+{:source-paths ["src"]
+ :dev-http {8000 "src"}
+ :builds
+ {:app
+  {:target :esm
+   :output-dir "src/js"
+   :modules {:main {:init-fn bunnylog.core/init!}}
+   :devtools {:preloads []
+              :after-load bunnylog.core/reload!}}}}

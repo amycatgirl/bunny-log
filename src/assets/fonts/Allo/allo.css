@@ -1,0 +1,55 @@
+@font-face {
+  font-family: "Allo";
+  src: url("./fonts/Allo-Regular-Friendly.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-007F, U+00A0-00FF, U+02BC, U+02C4-02C5, U+02DD, U+02EE, U+2000-206F, U+058F, U+060B, U+09F3, U+0E3F, U+17DB, U+20A0-20CF, U+2190-21FF;
+}
+
+@font-face {
+  font-family: "Allo";
+  src: url("./fonts/Allo-Bold-Friendly.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-007F, U+00A0-00FF, U+02BC, U+02C4-02C5, U+02DD, U+02EE, U+2000-206F, U+058F, U+060B, U+09F3, U+0E3F, U+17DB, U+20A0-20CF, U+2190-21FF;
+}
+
+@font-face {
+  font-family: "Allo Display";
+  src: url("./fonts/AlloDisplay-Regular-Friendly.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-007F, U+00A0-00FF, U+02BC, U+02C4-02C5, U+02DD, U+02EE, U+2000-206F, U+058F, U+060B, U+09F3, U+0E3F, U+17DB, U+20A0-20CF, U+2190-21FF;
+}
+
+@font-face {
+  font-family: "Allo Display";
+  src: url("./fonts/AlloDisplay-Bold-Friendly.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0000-007F, U+00A0-00FF, U+02BC, U+02C4-02C5, U+02DD, U+02EE, U+2000-206F, U+058F, U+060B, U+09F3, U+0E3F, U+17DB, U+20A0-20CF, U+2190-21FF;
+}
+
+@font-face {
+  font-family: "Allo";
+  src: url("./fonts/Allo-RegularOblique.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Allo";
+  src: url("./fonts/Allo-BoldOblique.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+body {
+  font-family: "Allo", system-ui, sans-serif;
+}
+
+.allo-display { font-family: "Allo Display", "Allo", system-ui, sans-serif; } /* tighter spacing, for headlines */
+
+.allo-tnum { font-feature-settings: "tnum" 1; } /* Tabular figures */

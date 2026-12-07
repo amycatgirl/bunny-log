@@ -1,5 +1,5 @@
 {
-  description = "Bunny Log development shell";
+  description = "Bunny Log — a static, client-side AT Protocol microblog";
 
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst";
@@ -14,23 +14,33 @@
       ];
       forAllSystems =
         f:
-        nixpkgs.lib.genAttrs supportedSystems (system: f (builtins.getAttr system nixpkgs.legacyPackages));
+        nixpkgs.lib.genAttrs supportedSystems (
+          system:
+          f {
+            inherit system;
+            pkgs = nixpkgs.legacyPackages.${system};
+          }
+        );
     in
     {
+      packages = forAllSystems (
+        { system, pkgs }:
+        {
+          default = self.packages.${system}.bunnylog;
+          bunnylog = pkgs.callPackage ./nix/bunnylog.nix {
+            shadowCljsDeps = pkgs.callPackage ./nix/shadow-cljs-deps.nix { };
+          };
+        }
+      );
+
       devShells = forAllSystems (
+        { pkgs, ... }:
         {
-          mkShell,
-          pnpm,
-          python3,
-          typescript-language-server,
-          atproto-goat,
-          biome,
-          ...
-        }:
-        {
-          default = mkShell {
-            buildInputs = [
+          default = pkgs.mkShell {
+            buildInputs = with pkgs; [
+              nodejs_24
               pnpm
+              jdk21
               python3
               typescript-language-server
               atproto-goat

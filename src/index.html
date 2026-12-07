@@ -58,21 +58,11 @@
         <h1>bunny log</h1>
         <p>an atmospheric micro blog detached from the sky</p>
       </hgroup>
-      <nav>
-        <ul>
-          <li>
-            <a class="router-link" href="#" data-action="navigate" data-argument="log-preview">logs</a>
-          </li>
-          <li class="without-session">
-            <a class="router-link" href="#" data-action="navigate" data-argument="login">log in</a>
-          </li>
-          <li class="with-session">
-            <a class="router-link" href="#" data-action="navigate" data-argument="log-new">post</a>
-          </li>
-          <li class="with-session dangerous">
-            <a class="router-link" href="#" data-action="broadcast" data-argument="destroy">log out</a>
-          </li>
-        </ul>
+      <nav role="tablist" focusgroup="tablist">
+        <button id="bl-tab-logs" role="tab" class="router-link" data-action="navigate" data-argument="log-preview" aria-selected="true">logs</button>
+        <button id="bl-tab-login" role="tab" class="router-link without-session" data-action="navigate" data-argument="login" aria-selected="false">log in</button>
+        <button id="bl-tab-composer" role="tab" class="router-link with-session" data-action="navigate" data-argument="log-new" aria-selected="false">post</button>
+        <button role="button" class="router-link with-session dangerous" data-action="broadcast" data-argument="destroy">log out</button>
       </nav>
     </header>
     <dialog id="migration-prompt">
@@ -84,7 +74,7 @@
         <button class="danger">Cancel and log out</button>
       </div>
     </dialog>
-    <section class="without-session page" id="login">
+    <section aria-labelledby="bl-tab-login" role="tabpanel" class="without-session page" id="login">
       <h2>log in</h2>
       <form id="login-form">
         <label for="handle-input">handle</label>
@@ -94,7 +84,7 @@
         <button type="submit">log in with oauth</button>
       </form>
     </section>
-    <section class="with-session page" id="log-new">
+    <section aria-labelledby="bl-tab-composer" role="tabpanel" class="with-session page" id="log-new">
       <h2>new log</h2>
       <form id="log-form">
         <textarea id="log-content"></textarea>
@@ -103,14 +93,14 @@
           <label for="do-crosspost">crosspost to bluesky?</label>
         </div>
         <button type="submit">
-          subject netizens to your bullshit
+          submit!
         </button>
       </form>
     </section>
-    <section class="page" id="log-preview">
-      <h2 class="with-holder">latest from {preview-latest-handle}</h2>
+    <section aria-labelledby="bl-tab-logs" role="tabpanel" class="page" id="log-preview">
+      <h2 id="bl-logs-title" class="with-holder">latest from {preview-latest-handle}</h2>
       <span class="hidden" id="loader">loading...</span>
-      <div class="v-list" id="postlist-wrapper"></div>
+      <div role="feed" aria-labelledby="bl-logs-title" class="v-list" id="postlist-wrapper"></div>
       <div id="postlist--pagination-controller">
         <div class="pager">
           <!-- pages go here, how do we calculate how many are left from cursor n without an appview? -->
@@ -144,6 +134,8 @@
       </div>
     </footer>
   </main>
+  <script src="/vendor/atproto.js"></script>
+  <script type="module" src="/js/main.js"></script>
 </body>
 
 </html>

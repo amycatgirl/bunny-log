@@ -1,0 +1,31 @@
+@font-face {
+	font-family: 'Maple Mono Normal';
+	font-display: swap;
+	font-weight: 400;
+	font-style: normal;
+	src: url('MapleMonoNormal-Regular.ttf.woff2') format('woff2');
+}
+
+@font-face {
+	font-family: 'Maple Mono Normal';
+	font-display: swap;
+	font-weight: 700;
+	font-style: normal;
+	src: url('MapleMonoNormal-Bold.ttf.woff2') format('woff2');
+}
+
+@font-face {
+	font-family: 'Maple Mono Normal';
+	font-display: swap;
+	font-weight: 400;
+	font-style: italic;
+	src: url('MapleMonoNormal-Italic.ttf.woff2') format('woff2');
+}
+
+@font-face {
+	font-family: 'Maple Mono Normal';
+	font-display: swap;
+	font-weight: 700;
+	font-style: italic;
+	src: url('MapleMonoNormal-BoldItalic.ttf.woff2') format('woff2');
+}

@@ -57,16 +57,20 @@
                                @records))))))]
       (step nil))))
 
-(defn- apply-writes! [^js agent writes]
-  (.applyWrites (.-repo (.-atproto (.-com agent)))
-                (clj->js {:repo (.-did agent)
-                          :writes writes
-                          :validate false})))
+(defn- atproto-deps []
+  (aget js/globalThis "BunnyLogDeps"))
+
+(defn- apply-writes! [^js client writes]
+  ;; Throws on failure (handled by migrate-records-to-new-lexicon's callers).
+  ((aget (atproto-deps) "applyWrites") client
+                                       (clj->js {:repo (.-did client)
+                                                 :writes writes
+                                                 :validate false})))
 
 (defn migrate-records-to-new-lexicon
   "Moves all records from the legacy lexicon namespace to the current one."
-  ([agent target] (migrate-records-to-new-lexicon agent target 50))
-  ([agent target batch-size]
+  ([client target] (migrate-records-to-new-lexicon client target 50))
+  ([client target batch-size]
    (-> (query-all-records-to-be-migrated target)
        (.then
         (fn [records]
@@ -88,22 +92,14 @@
                                        "collection" config/legacy-collection
                                        "rkey" rkey})
                                     batch)]
-                  (-> (apply-writes! agent creates)
+                  (-> (apply-writes! client creates)
                       (.then
-                       (fn [^js response]
-                         (when-not (.-success response)
-                           (throw (js/Error.
-                                   (str "failed to create records: "
-                                        (js/JSON.stringify response)))))
+                       (fn [_]
                          (js/console.info "[MIGRATION]"
                                           (str "Created " (count creates) " records."))
-                         (apply-writes! agent deletes)))
+                         (apply-writes! client deletes)))
                       (.then
-                       (fn [^js response]
-                         (when-not (.-success response)
-                           (throw (js/Error.
-                                   (str "failed to delete old records: "
-                                        (js/JSON.stringify response)))))
+                       (fn [_]
                          (js/console.info "[MIGRATION]"
                                           (str "Deleted " (count deletes) " old records."))
                          (js/console.info "[MIGRATION]"

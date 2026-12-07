@@ -12,7 +12,7 @@
        " repo:space.bunniesin.micro.log?action=delete"
        " repo:space.bunniesin.log.entry?action=create"))
 
-(defonce agent (atom nil))
+(defonce client (atom nil))
 (defonce ^:private oauth-client (atom nil))
 
 (defn- root [] (js/document.querySelector "main[data-currentpage]"))
@@ -23,8 +23,8 @@
 (defn- atproto-deps []
   (aget js/globalThis "BunnyLogDeps"))
 
-(defn- create-agent [session]
-  ((aget (atproto-deps) "createAgent") session))
+(defn- new-client [session]
+  ((aget (atproto-deps) "newClient") session))
 
 (defn- load-oauth-client [options]
   ((aget (atproto-deps) "loadOAuthClient") options))
@@ -43,12 +43,11 @@
       (str "http://localhost?" (.toString params)))
     (str "https://" (.-host js/location) "/oauth-client-metadata.json")))
 
-(defn- ^js agent-service [^js ag]
-  (.-server (.-atproto (.-com ag))))
-
-(defn- create-record! [record]
-  (let [^js ag @agent]
-    (.createRecord (.-repo (.-atproto (.-com ag))) (clj->js record))))
+(defn- create-record! [record rkey & [{:keys [validate]}]]
+  (let [^js cl @client]
+    (.createRecord cl (clj->js record) rkey
+                   (clj->js (cond-> {:repo (.-did cl)}
+                              validate (assoc :validate true))))))
 
 (defn- set-busy! [form busy?]
   (doseq [input (array-seq (.querySelectorAll form "button, input[type=checkbox]"))]
@@ -73,31 +72,28 @@
                      (router/navigate "log-unauthorized")
                      false))))))
 
-(defn- handle-agent-initialized! [^js ag ^js response]
-  (if (.-success response)
-    (do
-      (js/console.info "[OAUTH]" "Agent initialized")
-      (.setAttribute (root) "data-state" "authorized")
-      (-> (migration/should-migrate? (.-did ag))
-          (.then (fn [migrate?]
-                   (when migrate?
-                     (ui/show-migration-dialog!))))))
-    (do
-      (js/console.error "[OAUTH]" "Could not acquire session" response)
-      (throw (js/Error. (js/JSON.stringify response))))))
+(defn- handle-client-initialized! [^js cl ^js session]
+  (js/console.info "[OAUTH]" "Client initialized")
+  (.setAttribute (root) "data-state" "authorized")
+  (-> (migration/should-migrate? (.-did cl))
+      (.then (fn [migrate?]
+               (when migrate?
+                 (ui/show-migration-dialog!))))))
 
-(defn- initialize-agent! [^js result]
+(defn- initialize-client! [^js result]
   (let [^js session (.-session result)
         state (.-state result)
-        ag (create-agent session)]
+        cl (new-client session)]
     (if (some? state)
       (js/console.debug "[OAUTH]" "Authenticated" (.-sub session)
                         (str "(state: " state ")"))
       (js/console.info "[OAUTH]" "Restored session" (.-sub session)))
-    (reset! agent ag)
-    (-> (.getSession (agent-service ag))
-        (.then (fn [response]
-                 (handle-agent-initialized! ag response))))))
+    (reset! client cl)
+    ;; getSession validates that the acquired session actually works; it
+    ;; throws on failure, which propagates to setup-oauth!'s error handler.
+    (-> ((aget (atproto-deps) "getSession") cl)
+        (.then (fn [^js session-data]
+                 (handle-client-initialized! cl session-data))))))
 
 (defn- setup-oauth! []
   (-> (load-oauth-client
@@ -108,7 +104,7 @@
                (.init client)))
       (.then (fn [result]
                (when (some? result)
-                 (initialize-agent! result))))
+                 (initialize-client! result))))
       (.catch (fn [error]
                 (let [message (str error)]
                   (if (str/includes? message "Redirecting to loopback IP")
@@ -130,10 +126,10 @@
       (.finally (fn [] (set-busy! form false)))))
 
 (defn- revoke-session! []
-  (when-let [^js ag @agent]
+  (when-let [^js cl @client]
     ;; do not revoke if we aren't logged in
     (let [^js client @oauth-client]
-      (.revoke client (.-did ag))
+      (.revoke client (.-did cl))
       (.reload js/location))))
 
 (defn- generate-embed-for-content [content-length content tid]
@@ -149,34 +145,28 @@
   (let [segments (util/grapheme-segments (util/strip-html content))
         text (if (> (count segments) 300)
                (str (str/join "" (take 296 segments)) "...")
-               (str/join "" segments))
-        ^js ag @agent]
-    (create-record! {:repo (.-did ag)
-                     :collection "app.bsky.feed.post"
-                     :rkey tid
-                     :validate true
-                     :record {"$type" "app.bsky.feed.post"
-                              "text" text
-                              "embed" (generate-embed-for-content
-                                       (count segments) content tid)
-                              "createdAt" (.toISOString (js/Date.))}})))
+               (str/join "" segments))]
+    (create-record!
+     {"$type" "app.bsky.feed.post"
+      "text" text
+      "embed" (generate-embed-for-content
+               (count segments) content tid)
+      "createdAt" (.toISOString (js/Date.))}
+     tid
+     {:validate true})))
 
 (defn- create-log-record! [content tid bluesky-post]
-  (let [^js ag @agent]
-    (create-record! {:repo (.-did ag)
-                     :collection config/collection
-                     :rkey tid
-                     :record (cond-> {"$type" config/collection
-                                      "content" content
-                                      "createdAt" (.toISOString (js/Date.))}
-                               bluesky-post (assoc "blueskyPost" bluesky-post))})))
+  (create-record!
+   (cond-> {"$type" config/collection
+            "content" content
+            "createdAt" (.toISOString (js/Date.))}
+     bluesky-post (assoc "blueskyPost" bluesky-post))
+   tid))
 
 (defn- crosspost! [content tid]
   (-> (create-crossposted-log tid content)
       (.then (fn [^js response]
-               (when-not (.-success response)
-                 (throw (js/Error. (js/JSON.stringify response))))
-               (let [^js data (.-data response)]
+               (let [^js data (.-body response)]
                  (create-log-record! content tid
                                      {"uri" (.-uri data)
                                       "cid" (.-cid data)}))))))
@@ -197,8 +187,8 @@
                     (set! (.-value (.querySelector form "#log-content")) ""))))))
 
 (defn start-migration! []
-  (let [^js ag @agent]
-    (-> (migration/migrate-records-to-new-lexicon ag (.-did ag))
+  (let [^js cl @client]
+    (-> (migration/migrate-records-to-new-lexicon cl (.-did cl))
         (.then (fn [_]
                  (js/console.info "[MIGRATION]"
                                   "Migration done, closing dialog and fetching entries.")

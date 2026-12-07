@@ -88,6 +88,6 @@
 (defn strip-html
   "Returns the text content of an HTML snippet."
   [html]
-  (let [tmp (.-body (.createHTMLDocument js/document "New"))]
+  (let [tmp (.-body (.createHTMLDocument (.-implementation js/document) "New"))]
     (set! (.-innerHTML tmp) html)
     (or (.-textContent tmp) (.-innerText tmp) "")))

@@ -74,24 +74,25 @@
 (deftest create-log-record-test
   (testing "create-log-record! produces a valid space.bunniesin.log.entry record"
     (async done
-           (let [mock-agent (h/make-mock-agent "did:plc:gijpvbkdbr56kazbdjhfvb3d")
+           (let [mock-client (h/make-mock-client "did:plc:gijpvbkdbr56kazbdjhfvb3d")
                  tid (util/now)
                  create-log-record! #'oauth/create-log-record!]
-             (reset! oauth/agent mock-agent)
+             (reset! oauth/client mock-client)
              (-> (create-log-record! "hello world" tid nil)
                  (.then (fn [_]
-                          (let [calls (:createRecord @(.-calls mock-agent))
+                          (let [calls (:createRecord @(.-calls mock-client))
                                 call (first calls)
                                 rec (:record call)]
                             (is (= 1 (count calls)))
-                            (is (= config/collection (:collection call)))
+                            (is (= "did:plc:gijpvbkdbr56kazbdjhfvb3d" (:repo call)))
                             (is (= tid (:rkey call)))
+                            (is (not (contains? call :validate)))
                             (is (= config/collection (:$type rec)))
                             (is (= "hello world" (:content rec)))
                             (is (some? (:createdAt rec)))
                             (is (not (contains? rec :blueskyPost))))))
                  (.finally (fn []
-                             (reset! oauth/agent nil)
+                             (reset! oauth/client nil)
                              (done))))))))
 
 (deftest crossposted-log-test
@@ -101,17 +102,17 @@
              (fn [_]
                (h/with-mock-location-async! {:href "https://log.bunniesin.space/"}
                  (fn [_]
-                   (let [mock-agent (h/make-mock-agent "did:plc:gijpvbkdbr56kazbdjhfvb3d")
+                   (let [mock-client (h/make-mock-client "did:plc:gijpvbkdbr56kazbdjhfvb3d")
                          tid (util/now)
                     ;; 310 emoji graphemes
                          long-text (apply str (repeat 310 "🐇"))
                          create-crossposted-log #'oauth/create-crossposted-log]
-                     (reset! oauth/agent mock-agent)
+                     (reset! oauth/client mock-client)
                      (-> (create-crossposted-log tid long-text)
                          (.then (fn [_]
-                                  (let [call (first (:createRecord @(.-calls mock-agent)))
+                                  (let [call (first (:createRecord @(.-calls mock-client)))
                                         rec (:record call)]
-                                    (is (= "app.bsky.feed.post" (:collection call)))
+                                    (is (= "app.bsky.feed.post" (:$type rec)))
                                     (is (= tid (:rkey call)))
                                     (is (true? (:validate call)))
                                ;; 296 graphemes + "..." (3 chars) = 299 graphemes <= 300
@@ -121,5 +122,5 @@
                                     (is (= (str "https://log.bunniesin.space/?log=" tid)
                                            (get-in rec [:embed :external :uri]))))))
                          (.finally (fn []
-                                     (reset! oauth/agent nil)
+                                     (reset! oauth/client nil)
                                      (done))))))))))))

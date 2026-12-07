@@ -31,7 +31,7 @@
     "subset-font": "^2.10.0"
   },
   "dependencies": {
-    "@atproto/api": "^0.29.0",
+    "@atproto/lex": "^0.8.1",
     "@atproto/oauth-client-browser": "^0.5.10"
   }
 }

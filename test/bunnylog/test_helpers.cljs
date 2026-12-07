@@ -212,10 +212,12 @@
     (set! (.-createElement doc) (fn [tag] (make-element tag)))
     (set! (.-createTextNode doc) (fn [text] (make-text-node text)))
     (set! (.-createDocumentFragment doc) (fn [] (make-fragment)))
-    (set! (.-createHTMLDocument doc)
-          (fn [_title]
-            (let [body (make-element "body")]
-              #js {:body body})))
+    ;; Mirrors the real DOM: createHTMLDocument lives on document.implementation.
+    (set! (.-implementation doc)
+          #js {:createHTMLDocument
+               (fn [_title]
+                 (let [body (make-element "body")]
+                   #js {:body body}))})
     (set! (.-getElementById doc)
           (fn [id]
             (if (= (.-id root-el) id)
@@ -331,27 +333,42 @@
       (finally
         (set! (.-alert js/globalThis) prev-alert)))))
 
-(defn make-mock-agent
-  "Creates a mock ATProto Agent recording `createRecord` and `applyWrites` calls."
-  [did & {:keys [apply-writes-fn create-record-fn get-session-fn]}]
-  (let [calls (atom {:createRecord [] :applyWrites [] :getSession []})]
+(defn make-mock-client
+  "Creates a mock @atproto/lex Client recording `createRecord` calls."
+  [did & {:keys [create-record-fn]}]
+  (let [calls (atom {:createRecord []})]
     #js {:did did
          :calls calls
-         :com #js {:atproto #js {:server #js {:getSession (fn []
-                                                            (swap! calls update :getSession conj true)
-                                                            (if get-session-fn
-                                                              (get-session-fn)
-                                                              (js/Promise.resolve #js {:success true})))}
-                                 :repo #js {:createRecord (fn [^js params]
-                                                            (swap! calls update :createRecord conj (js->clj params :keywordize-keys true))
-                                                            (if create-record-fn
-                                                              (create-record-fn params)
-                                                              (js/Promise.resolve
-                                                               #js {:success true
-                                                                    :data #js {:uri (str "at://" did "/" (.-collection params) "/" (.-rkey params))
-                                                                               :cid "bafyreibmockcid123"}})))
-                                            :applyWrites (fn [params]
-                                                           (swap! calls update :applyWrites conj (js->clj params :keywordize-keys true))
-                                                           (if apply-writes-fn
-                                                             (apply-writes-fn params)
-                                                             (js/Promise.resolve #js {:success true})))}}}}))
+         :createRecord (fn [record rkey options]
+                         (let [opts (js->clj (or options #js {}) :keywordize-keys true)]
+                           (swap! calls update :createRecord conj
+                                  (cond-> {:record (js->clj record :keywordize-keys true)
+                                           :rkey rkey
+                                           :repo (:repo opts)}
+                                    (contains? opts :validate)
+                                    (assoc :validate (:validate opts))))
+                           (if create-record-fn
+                             (create-record-fn record rkey options)
+                             (js/Promise.resolve
+                              #js {:body #js {:uri (str "at://" did "/" (aget record "$type") "/" rkey)
+                                              :cid "bafyreibmockcid123"}}))))}))
+
+(defn with-mock-atproto-deps!
+  "Installs a mock `globalThis.BunnyLogDeps` (getSession/applyWrites) around `f`.
+  The mocked `applyWrites` records request bodies into the passed mock client's
+  `calls` atom; `apply-writes-fn` can override the response (return a rejected
+  promise to simulate failure)."
+  [{:keys [apply-writes-fn]} f]
+  (let [prev-deps (aget js/globalThis "BunnyLogDeps")]
+    (set! (.-BunnyLogDeps js/globalThis)
+          #js {:getSession (fn [^js client]
+                             (js/Promise.resolve #js {:body #js {:did (.-did client)
+                                                                 :handle "mock.example"}}))
+               :applyWrites (fn [^js client body]
+                              (swap! (.-calls client) update :applyWrites conj (js->clj body :keywordize-keys true))
+                              (if apply-writes-fn
+                                (apply-writes-fn body)
+                                (js/Promise.resolve #js {:body #js {:results #js []}})))})
+    (-> (js/Promise.resolve (f))
+        (.finally (fn []
+                    (set! (.-BunnyLogDeps js/globalThis) prev-deps))))))

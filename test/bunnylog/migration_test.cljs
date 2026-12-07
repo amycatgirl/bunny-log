@@ -53,7 +53,7 @@
 (deftest migrate-records-batching-test
   (testing "creates new records and deletes legacy records in batches"
     (async done
-           (let [agent (h/make-mock-agent "did:plc:abc")]
+           (let [client (h/make-mock-client "did:plc:abc")]
              (h/with-mock-fetch!
                (fn [_url _]
                  (h/json-response
@@ -64,38 +64,45 @@
                              {:uri (str "at://did:plc:abc/" config/legacy-collection "/3k3")
                               :value {:$type config/legacy-collection :content "three" :createdAt "2026-01-03T00:00:00Z"}}]}))
                (fn [_]
-                 (-> (migration/migrate-records-to-new-lexicon agent "did:plc:abc" 2)
-                     (.then (fn [ok?]
-                              (let [writes (:applyWrites @(.-calls agent))]
-                                (is (true? ok?))
-                          ;; 3 records with batch-size 2 => 2 batches * (create + delete) = 4 applyWrites calls
-                                (is (= 4 (count writes)))
-                                (is (= "com.atproto.repo.applyWrites#create"
-                                       (get-in (nth writes 0) [:writes 0 :$type])))
-                                (is (= config/collection
-                                       (get-in (nth writes 0) [:writes 0 :collection])))
-                                (is (= config/collection
-                                       (get-in (nth writes 0) [:writes 0 :value :$type])))
-                                (is (= "com.atproto.repo.applyWrites#delete"
-                                       (get-in (nth writes 1) [:writes 0 :$type])))
-                                (is (= config/legacy-collection
-                                       (get-in (nth writes 1) [:writes 0 :collection]))))))
-                     (.finally done)))))))
+                 (h/with-mock-atproto-deps!
+                   {}
+                   (fn []
+                     (-> (migration/migrate-records-to-new-lexicon client "did:plc:abc" 2)
+                         (.then (fn [ok?]
+                                  (let [writes (:applyWrites @(.-calls client))]
+                                    (is (true? ok?))
+                              ;; 3 records with batch-size 2 => 2 batches * (create + delete) = 4 applyWrites calls
+                                    (is (= 4 (count writes)))
+                                    (is (= "did:plc:abc" (:repo (nth writes 0))))
+                                    (is (false? (:validate (nth writes 0))))
+                                    (is (= "com.atproto.repo.applyWrites#create"
+                                           (get-in (nth writes 0) [:writes 0 :$type])))
+                                    (is (= config/collection
+                                           (get-in (nth writes 0) [:writes 0 :collection])))
+                                    (is (= config/collection
+                                           (get-in (nth writes 0) [:writes 0 :value :$type])))
+                                    (is (= "com.atproto.repo.applyWrites#delete"
+                                           (get-in (nth writes 1) [:writes 0 :$type])))
+                                    (is (= config/legacy-collection
+                                           (get-in (nth writes 1) [:writes 0 :collection]))))))
+                         (.finally done)))))))))
 
   (testing "aborts without deleting legacy records when create batch fails"
     (async done
-           (let [agent (h/make-mock-agent
-                        "did:plc:abc"
-                        :apply-writes-fn (fn [_] (js/Promise.resolve #js {:success false :error "Boom"})))]
+           (let [client (h/make-mock-client "did:plc:abc")]
              (h/with-mock-fetch!
                (fn [_url _]
                  (h/json-response
                   {:records [{:uri (str "at://did:plc:abc/" config/legacy-collection "/3k1")
                               :value {:content "one" :createdAt "2026-01-01T00:00:00Z"}}]}))
                (fn [_]
-                 (-> (migration/migrate-records-to-new-lexicon agent "did:plc:abc" 50)
-                     (.then (fn [_] (is false "Expected migration to reject")))
-                     (.catch (fn [err]
-                               (is (= 1 (count (:applyWrites @(.-calls agent)))))
-                               (is (re-find #"failed to create records" (.-message err)))))
-                     (.finally done))))))))
+                 (h/with-mock-atproto-deps!
+                   ;; @atproto/lex surfaces XRPC failures as promise rejections.
+                   {:apply-writes-fn (fn [_] (js/Promise.reject (js/Error. "Boom")))}
+                   (fn []
+                     (-> (migration/migrate-records-to-new-lexicon client "did:plc:abc" 50)
+                         (.then (fn [_] (is false "Expected migration to reject")))
+                         (.catch (fn [err]
+                                   (is (= 1 (count (:applyWrites @(.-calls client)))))
+                                   (is (re-find #"Boom" (.-message err)))))
+                         (.finally done))))))))))

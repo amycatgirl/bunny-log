@@ -83,8 +83,9 @@ the entire project is licensed under MIT, please read
 ## ai disclosure
 
 this was ported from js to clojurescript because i felt like it
-the original bunny log is still available, but the code is _really_ messy, you can
-tell i wrote the code myself by how messy it is
+
+the original bunny log is still available (last commit was b6486c8776a3566da1eff80da18002bf5e0acf6d),
+but the code is _really_ messy; you can tell i wrote the code myself by how messy it is
 
 i do believe that humans (and bunnies) must still read & write code, and that these
 machines will not replace us, but sometimes you feel bored and need something to change to get

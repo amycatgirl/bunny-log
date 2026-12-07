@@ -7,6 +7,16 @@
   <meta name="description" content="atmospheric micro blog detached from the sky" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="referrer" content="origin-when-cross-origin" />
+  
+  <!-- network hints for known resources -->
+  <link rel="preconnect" href="https://constellation.microcosm.blue" /> 
+  <link rel="preload" href="/vendor/atproto.js" as="script"/>
+  <link rel="preload" href="/styles/main.css" as="style" />
+  <link rel="preload" href="/fonts/Allo/allo.css" as="style" />
+  <link rel="preload" href="/fonts/MapleMono/MapleMono.css" as="style" />
+  <link rel="preload" href="/MaterialSymbols/MaterialSymbolsRounded.css" as="style" />
+  <link rel="preload" href="/oauth-client-metadata.json" as="fetch" type="application/json"/>
+
   <link rel="stylesheet" href="/styles/main.css" />
   <style>
     main[data-currentpage="log-preview"] section.page:not([id="log-preview"]) {

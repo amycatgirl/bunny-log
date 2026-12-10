@@ -35,5 +35,9 @@ globalThis.BunnyLogDeps = {
   newClient: (session) => new Client(session),
   getSession: (client) => client.xrpc(getSession),
   applyWrites: (client, body) => client.xrpc(applyWrites, { body }),
+  // Returns the uploaded blob reference as an opaque JS object; it must never
+  // be round-tripped through js->clj or it cannot be CBOR-encoded later.
+  uploadBlob: (client, body, encoding) =>
+    client.uploadBlob(body, { encoding }).then((response) => response.body.blob),
   loadOAuthClient: (options) => BrowserOAuthClient.load(options),
 };

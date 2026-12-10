@@ -17,6 +17,7 @@
               :created-at "2026-06-01T12:00:00Z"
               :bluesky-post {:uri "at://did:plc:abc/app.bsky.feed.post/3k2y3abcdef22"
                              :cid "bafy123"}
+              :embed nil
               :rkey "3k2y3abcdef22"}
              (#'feed/record->entry rec)))))
 
@@ -25,7 +26,43 @@
                    :value #js {"$type" config/collection
                                :content "solo"
                                :createdAt "2026-06-01T12:00:00Z"}}]
-      (is (nil? (:bluesky-post (#'feed/record->entry rec)))))))
+      (is (nil? (:bluesky-post (#'feed/record->entry rec))))))
+
+  (testing "parses a #media embed into items with blob cid, mime and alt"
+    (let [rec #js {:uri (str "at://did:plc:abc/" config/collection "/3k2y3abcdef22")
+                   :value #js {"$type" config/collection
+                               :content "pic"
+                               :createdAt "2026-06-01T12:00:00Z"
+                               :embed #js {"$type" (str config/collection "#media")
+                                           :items #js [#js {"blob" #js {"$type" "blob"
+                                                                        "ref" #js {"$link" "bafkpic"}
+                                                                        "mimeType" "image/jpeg"
+                                                                        "size" 123}
+                                                            "alt" "a bunny"}
+                                                       #js {"blob" #js {"$type" "blob"
+                                                                        "ref" #js {"$link" "bafkvid"}
+                                                                        "mimeType" "video/mp4"
+                                                                        "size" 456}}]}}}]
+      (is (= {:type :media
+              :items [{:cid "bafkpic" :mime "image/jpeg" :alt "a bunny"}
+                      {:cid "bafkvid" :mime "video/mp4" :alt ""}]}
+             (:embed (#'feed/record->entry rec))))))
+
+  (testing "parses a #gallery embed and ignores unknown embed types"
+    (let [gallery #js {:uri (str "at://did:plc:abc/" config/collection "/3k2y3abcdef22")
+                       :value #js {"$type" config/collection
+                                   :content "gal"
+                                   :createdAt "2026-06-01T12:00:00Z"
+                                   :embed #js {"$type" (str config/collection "#gallery")
+                                               "uri" "at://did:plc:x/social.grain.gallery/3k1"}}}
+          unknown #js {:uri (str "at://did:plc:abc/" config/collection "/3k2y3abcdef22")
+                       :value #js {"$type" config/collection
+                                   :content "x"
+                                   :createdAt "2026-06-01T12:00:00Z"
+                                   :embed #js {"$type" "space.bunniesin.log.entry#future"}}}]
+      (is (= {:type :gallery :uri "at://did:plc:x/social.grain.gallery/3k1"}
+             (:embed (#'feed/record->entry gallery))))
+      (is (nil? (:embed (#'feed/record->entry unknown)))))))
 
 (deftest render-content-test
   (testing "splits double newlines into paragraphs and single newlines into <br /> without sanitizing"
@@ -79,6 +116,53 @@
                                         (is (= "https://mu.social/profile/did:plc:abc/post/3k2y3abcdef22"
                                                (.getAttribute link "href"))))))
                              (.finally done))))))))))))
+
+(deftest display-log-embed-test
+  (testing "renders a #media embed as an attachment grid served via the blob proxy"
+    (async done
+           (h/with-dom-async! (h/make-element "main" {:id "root"})
+             (fn [_]
+               (h/with-mock-location-async! {:href "https://log.bunniesin.space/"}
+                 (fn [_]
+                   (let [display-log #'feed/display-log]
+                     (-> (display-log
+                          {:type config/collection
+                           :content "with picture"
+                           :created-at "2026-06-01T12:00:00Z"
+                           :embed {:type :media
+                                   :items [{:cid "bafkpic"
+                                            :mime "image/jpeg"
+                                            :alt "a bunny"}]}
+                           :rkey "3k2y3abcdef22"})
+                         (.then (fn [el]
+                                  (let [grid (.querySelector el ".attachment-grid")
+                                        img (.querySelector grid "img")]
+                                    (is (some? grid))
+                                    (is (= "https://porxie.dollware.net/did:plc:gijpvbkdbr56kazbdjhfvb3d/bafkpic"
+                                           (.getAttribute img "src")))
+                                    (is (= "a bunny" (.getAttribute img "alt"))))))
+                         (.finally done))))))))))
+
+(testing "renders a #gallery embed as a grain.social link card"
+  (async done
+         (h/with-dom-async! (h/make-element "main" {:id "root"})
+           (fn [_]
+             (h/with-mock-location-async! {:href "https://log.bunniesin.space/"}
+               (fn [_]
+                 (let [display-log #'feed/display-log]
+                   (-> (display-log
+                        {:type config/collection
+                         :content "with gallery"
+                         :created-at "2026-06-01T12:00:00Z"
+                         :embed {:type :gallery
+                                 :uri "at://did:plc:x/social.grain.gallery/3k1"}
+                         :rkey "3k2y3abcdef22"})
+                       (.then (fn [el]
+                                (let [card (.querySelector el ".gallery-card")]
+                                  (is (some? card))
+                                  (is (= "https://grain.social/profile/did:plc:x/gallery/3k1"
+                                         (.getAttribute card "href"))))))
+                       (.finally done)))))))))
 
 (deftest fetch-and-display-latest-logs-test
   (testing "fetches preview records and appends them to #postlist-wrapper"

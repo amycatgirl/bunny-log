@@ -12,6 +12,9 @@
 (def default-preview-pds "https://eurosky.social")
 ;; (def default-preview-pds "https://jellybaby.us-east.host.bsky.network")
 
+;; blob-serving proxy (Porxie); resolves DID, validates CID, CORS + range support
+(def blob-proxy "https://porxie.dollware.net")
+
 (def allowed-dids
   #{"did:plc:gijpvbkdbr56kazbdjhfvb3d"
     "did:plc:5xgmly2j6ak2v2edj75pszeg"})

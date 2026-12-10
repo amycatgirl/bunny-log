@@ -275,7 +275,7 @@ footer { margin-top: 1rem; }
 form {
     display: flex;
     flex-direction: column;
-    & > *:not(:last-child, input.with-typeahead) {
+    & > *:not(:last-child, .with-typeahead) {
         margin-bottom: 1rem;
     }
 
@@ -293,6 +293,22 @@ form {
 
         &:focus, &:focus-visible {
             outline: 2px solid var(--md-sys-color-outline);
+        }
+
+        &.with-typeahead {
+            & + .typeahead-results {
+                border: 1px solid var(--c-outline);
+                border-top: none;
+                margin-bottom: 1rem;
+            }
+
+            & + .typeahead-results:not(.show) {
+                display: block;
+                height: 0;
+                overflow: clip;
+                border: none;
+                margin-bottom: 1rem;
+            }
         }
     }
 
@@ -462,7 +478,9 @@ nav .router-link {
 }
 
 .result {
-    &:hover {
+    cursor: pointer;
+
+    &:hover, &.active {
         background-color: var(--c-bg--elevation-medium);
     }
 
@@ -492,6 +510,27 @@ nav .router-link {
 button:disabled {
     opacity: .5;
     cursor: disabled;
+}
+
+/* rich text */
+.log :is(strong, b) { font-weight: 700; }
+.log em { font-style: italic; }
+.log del { text-decoration: line-through; opacity: .7; }
+.log code {
+    font-family: var(--f-mono);
+    font-size: .9em;
+    padding: .1em .35em;
+    border-radius: var(--r-xs);
+    background-color: var(--md-sys-color-surface-container-high);
+}
+.log p a {
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.richtext-hint {
+    font-family: var(--f-mono);
+    font-size: .8em;
 }
 
 /* hide elements that are interactively shown */

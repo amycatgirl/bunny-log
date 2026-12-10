@@ -23,6 +23,14 @@
             "type": "ref",
             "ref": "com.atproto.repo.strongRef",
             "description": "Reference to the cross-posted version of the log, unavailable if content exceeds the lexicon's maximum length"
+          },
+          "facets": {
+            "type": "array",
+            "description": "Rich text annotations over content. Entries written before rich text support have none.",
+            "items": {
+              "type": "ref",
+              "ref": "space.bunniesin.richtext.facet"
+            }
           }
         }
       }

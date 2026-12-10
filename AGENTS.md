@@ -37,4 +37,12 @@ Bunny Log is a client-only, single-user AT Protocol microblog: static HTML + Clo
 ## VCS and deploy
 
 - This is a Jujutsu repo (`.jj`, colocated with `.git`); use `jj` commands, not raw git.
+- Append an `Assisted-By` commit trailer containing the name of the harness that was used, as well as your model name.
+  Example:
+  ```
+  feat: some cool feature i added
+  
+  Signed-Off-By: Bob <bob@example.com>
+  Assisted-By: Codex/GPT-6-Luna
+  ```
 - `.github/workflows/pages.yml` builds (and tests) the project and deploys `dist` to GitHub Pages when `pages` is pushed. Pull requests build and test only, and never deploy.

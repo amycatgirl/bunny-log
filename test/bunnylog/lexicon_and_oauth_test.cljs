@@ -69,7 +69,9 @@
       (is (= #{"content" "createdAt"} (set (array-seq (.-required record-def)))))
       (is (= "string" (.-type (.-content props))))
       (is (= "datetime" (.-format (.-createdAt props))))
-      (is (= "com.atproto.repo.strongRef" (.-ref (.-blueskyPost props)))))))
+      (is (= "com.atproto.repo.strongRef" (.-ref (.-blueskyPost props))))
+      (is (= "array" (.-type (.-facets props))))
+      (is (= "space.bunniesin.richtext.facet" (.-ref (.-items (.-facets props))))))))
 
 (deftest create-log-record-test
   (testing "create-log-record! produces a valid space.bunniesin.log.entry record"
@@ -94,6 +96,52 @@
                  (.finally (fn []
                              (reset! oauth/client nil)
                              (done))))))))
+
+(deftest create-log-record-with-facets-test
+  (testing "stores rich text facets on the new lexicon record"
+    (async done
+           (let [mock-client (h/make-mock-client "did:plc:gijpvbkdbr56kazbdjhfvb3d")
+                 tid (util/now)
+                 facets [{"index" {"byteStart" 0 "byteEnd" 4}
+                          "features" [{"$type" "social.parfait.richtext.facet#bold"}]}]
+                 create-log-record! #'oauth/create-log-record!]
+             (reset! oauth/client mock-client)
+             (-> (create-log-record! "**bold**" tid nil facets)
+                 (.then (fn [_]
+                          (let [rec (:record (first (:createRecord @(.-calls mock-client))))]
+                            (is (= [{:index {:byteStart 0 :byteEnd 4}
+                                     :features [{:$type "social.parfait.richtext.facet#bold"}]}]
+                                   (:facets rec))))))
+                 (.finally (fn []
+                             (reset! oauth/client nil)
+                             (done))))))))
+
+(deftest crosspost-facets-test
+  (testing "crossposts only link and mention facets to Bluesky"
+    (async done
+           (h/with-dom-async! (h/make-element "main" {:id "root"})
+             (fn [_]
+               (h/with-mock-location-async! {:href "https://log.bunniesin.space/"}
+                 (fn [_]
+                   (let [mock-client (h/make-mock-client "did:plc:gijpvbkdbr56kazbdjhfvb3d")
+                         tid (util/now)
+                         facets [{"index" {"byteStart" 0 "byteEnd" 8}
+                                  "features" [{"$type" "social.parfait.richtext.facet#bold"}]}
+                                 {"index" {"byteStart" 9 "byteEnd" 28}
+                                  "features" [{"$type" "app.bsky.richtext.facet#link"
+                                               "uri" "https://example.com"}]}]
+                         create-crossposted-log #'oauth/create-crossposted-log]
+                     (reset! oauth/client mock-client)
+                     (-> (create-crossposted-log tid "**bold** https://example.com" facets)
+                         (.then (fn [_]
+                                  (let [rec (:record (first (:createRecord @(.-calls mock-client))))]
+                                    (is (= [{:index {:byteStart 9 :byteEnd 28}
+                                             :features [{:$type "app.bsky.richtext.facet#link"
+                                                         :uri "https://example.com"}]}]
+                                           (:facets rec))))))
+                         (.finally (fn []
+                                     (reset! oauth/client nil)
+                                     (done))))))))))))
 
 (deftest crossposted-log-test
   (testing "create-crossposted-log truncates to 300 graphemes and reuses TID rkey"
@@ -121,6 +169,33 @@
                                     (is (= "app.bsky.embed.external" (get-in rec [:embed :$type])))
                                     (is (= (str "https://log.bunniesin.space/?log=" tid)
                                            (get-in rec [:embed :external :uri]))))))
+                         (.finally (fn []
+                                     (reset! oauth/client nil)
+                                     (done))))))))))))
+
+(deftest crosspost-preserves-angle-brackets-with-facets-test
+  (testing "does not strip <...> as HTML when rich text facets are present"
+    (async done
+           (h/with-dom-async! (h/make-element "main" {:id "root"})
+             (fn [_]
+               (h/with-mock-location-async! {:href "https://log.bunniesin.space/"}
+                 (fn [_]
+                   (let [mock-client (h/make-mock-client "did:plc:gijpvbkdbr56kazbdjhfvb3d")
+                         tid (util/now)
+                         content "a <b> https://example.com"
+                         facets [{"index" {"byteStart" 6 "byteEnd" 25}
+                                  "features" [{"$type" "app.bsky.richtext.facet#link"
+                                               "uri" "https://example.com"}]}]
+                         create-crossposted-log #'oauth/create-crossposted-log]
+                     (reset! oauth/client mock-client)
+                     (-> (create-crossposted-log tid content facets)
+                         (.then (fn [_]
+                                  (let [rec (:record (first (:createRecord @(.-calls mock-client))))]
+                                    (is (= content (:text rec)))
+                                    (is (= [{:index {:byteStart 6 :byteEnd 25}
+                                             :features [{:$type "app.bsky.richtext.facet#link"
+                                                         :uri "https://example.com"}]}]
+                                           (:facets rec))))))
                          (.finally (fn []
                                      (reset! oauth/client nil)
                                      (done))))))))))))

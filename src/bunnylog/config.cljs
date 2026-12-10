@@ -6,6 +6,7 @@
 (def legacy-collection "space.bunniesin.micro.log")
 
 (def typeahead-provider "https://typeahead.waow.tech")
+(def handle-resolver "https://slingshot.microcosm.blue")
 (def default-preview-handle "bunniesin.space")
 (def default-preview-did "did:plc:gijpvbkdbr56kazbdjhfvb3d")
 ;; (def default-preview-did "did:plc:5xgmly2j6ak2v2edj75pszeg")

@@ -7,3 +7,5 @@ target/
 /result
 /result-*
 .cpcache/
+.lsp/
+.clj-kondo/

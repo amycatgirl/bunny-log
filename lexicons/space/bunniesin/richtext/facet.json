@@ -1,0 +1,47 @@
+{
+  "lexicon": 1,
+  "id": "space.bunniesin.richtext.facet",
+  "description": "Rich text facets for bunny log entries. Formatting features reuse social.parfait.richtext.facet; link and mention reuse app.bsky.richtext.facet.",
+  "defs": {
+    "main": {
+      "type": "object",
+      "description": "A sub-string of an entry's content and the formatting applied to it.",
+      "required": ["index", "features"],
+      "properties": {
+        "index": {
+          "type": "ref",
+          "ref": "#byteSlice"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "union",
+            "refs": [
+              "social.parfait.richtext.facet#bold",
+              "social.parfait.richtext.facet#italic",
+              "social.parfait.richtext.facet#strikethrough",
+              "social.parfait.richtext.facet#code",
+              "app.bsky.richtext.facet#link",
+              "app.bsky.richtext.facet#mention"
+            ]
+          }
+        }
+      }
+    },
+    "byteSlice": {
+      "type": "object",
+      "description": "UTF-8 byte range within content; the start is inclusive and the end exclusive.",
+      "required": ["byteStart", "byteEnd"],
+      "properties": {
+        "byteStart": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "byteEnd": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

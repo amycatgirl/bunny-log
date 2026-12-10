@@ -17,6 +17,7 @@
               :created-at "2026-06-01T12:00:00Z"
               :bluesky-post {:uri "at://did:plc:abc/app.bsky.feed.post/3k2y3abcdef22"
                              :cid "bafy123"}
+              :facets []
               :rkey "3k2y3abcdef22"}
              (#'feed/record->entry rec)))))
 
@@ -34,6 +35,21 @@
     (is (= "<p>crlf<br />line</p>"
            (#'feed/render-content "crlf\r\nline")))
     (is (= "<p></p>" (#'feed/render-content nil)))))
+
+(deftest render-rich-content-test
+  (testing "reads facets from a record and renders them as rich text"
+    (let [rec #js {:uri (str "at://did:plc:abc/" config/collection "/3k2y3abcdef22")
+                   :value #js {"$type" config/collection
+                               :content "**bold**"
+                               :createdAt "2026-06-01T12:00:00Z"
+                               :facets #js [#js {:index #js {:byteStart 2 :byteEnd 6}
+                                                 :features #js [#js {"$type" "social.parfait.richtext.facet#bold"}]}]}}
+          entry (#'feed/record->entry rec)]
+      (is (= [{"index" {"byteStart" 2 "byteEnd" 6}
+               "features" [{"$type" "social.parfait.richtext.facet#bold"}]}]
+             (:facets entry)))
+      (is (= "<p><strong>bold</strong></p>"
+             (#'feed/render-content (:content entry) (:facets entry)))))))
 
 (deftest display-log-test
   (testing "rejects records whose $type does not match config/collection"

@@ -64,3 +64,39 @@
                                     (is (= "3" (.get (.-searchParams url) "limit")))
                                     (is (= 1 (.-length (.-children results)))))))
                          (.finally done))))))))))
+
+(deftest mention-at-caret-test
+  (testing "detects @mention prefix at the caret"
+    (is (= {:start 1 :end 3 :query "al"}
+           (#'typeahead/mention-at-caret "@al" 3)))
+    (is (= {:start 4 :end 9 :query "al.bs"}
+           (#'typeahead/mention-at-caret "hi @al.bs there" 9)))
+    (is (nil? (#'typeahead/mention-at-caret "user@example" 12)))
+    (is (nil? (#'typeahead/mention-at-caret "hello world" 11)))))
+
+(deftest composer-mention-insertion-and-keyboard-test
+  (testing "inserts selected mention at caret and supports keyboard navigation"
+    (let [root (h/make-element "main" {:id "root"})
+          textarea (h/make-element "textarea" {:id "log-content"
+                                               :class "with-typeahead"})
+          results (h/make-element "div" {:class "typeahead-results"
+                                         :attrs {"data-for" "log-content"}})]
+      (.appendChild root textarea)
+      (.appendChild root results)
+      (h/with-dom! root
+        (fn [_]
+          (typeahead/setup!)
+          (set! (.-value textarea) "hi @al!")
+          (set! (.-selectionStart textarea) 6)
+          (#'typeahead/render-results!
+           textarea results
+           #js [#js {:handle "first.bsky.social"}
+                #js {:handle "alice.bsky.social"}]
+           (fn [el ^js actor] (#'typeahead/insert-mention! el (.-handle actor))))
+          (is (.contains (.-classList results) "show"))
+          (.dispatchEvent textarea (doto (js/CustomEvent. "keydown") (aset "key" "ArrowDown")))
+          (is (.contains (.-classList (aget (.-children results) 1)) "active"))
+          (.dispatchEvent textarea (doto (js/CustomEvent. "keydown") (aset "key" "Enter")))
+          (is (= "hi @alice.bsky.social !" (.-value textarea)))
+          (is (= 22 (.-selectionStart textarea)))
+          (is (not (.contains (.-classList results) "show"))))))))

@@ -22,7 +22,8 @@
       (is (contains? code-scopes "atproto"))
       (is (contains? code-scopes (str "repo:" config/collection "?action=create")))
       (is (contains? code-scopes (str "repo:" config/legacy-collection "?action=delete")))
-      (is (contains? code-scopes "repo:app.bsky.feed.post?action=create")))))
+      (is (contains? code-scopes "repo:app.bsky.feed.post?action=create"))
+      (is (contains? code-scopes "blob:*/*")))))
 
 (deftest oauth-client-metadata-invariants-test
   (testing "oauth-client-metadata.json satisfies ATProto OAuth public client requirements"
@@ -69,7 +70,21 @@
       (is (= #{"content" "createdAt"} (set (array-seq (.-required record-def)))))
       (is (= "string" (.-type (.-content props))))
       (is (= "datetime" (.-format (.-createdAt props))))
-      (is (= "com.atproto.repo.strongRef" (.-ref (.-blueskyPost props)))))))
+      (is (= "com.atproto.repo.strongRef" (.-ref (.-blueskyPost props))))
+      (let [embed (.-embed props)
+            defs (.-defs lex)]
+        (is (= "union" (.-type embed)))
+        (is (= ["#media" "#gallery"] (array-seq (.-refs embed))))
+        (let [media (.-media defs)
+              media-item (.-mediaItem defs)
+              gallery (.-gallery defs)]
+          (is (= "#mediaItem" (.-ref (.-items (.-items (.-properties media))))))
+          (is (= 1 (.-minLength (.-items (.-properties media)))))
+          (is (= 10 (.-maxLength (.-items (.-properties media)))))
+          (is (= ["blob"] (array-seq (.-required media-item))))
+          (is (= 52428800 (.-maxSize (.-blob (.-properties media-item)))))
+          (is (= #{"image/*" "video/*"} (set (array-seq (.-accept (.-blob (.-properties media-item)))))))
+          (is (= "at-uri" (.-format (.-uri (.-properties gallery))))))))))
 
 (deftest create-log-record-test
   (testing "create-log-record! produces a valid space.bunniesin.log.entry record"
@@ -78,7 +93,7 @@
                  tid (util/now)
                  create-log-record! #'oauth/create-log-record!]
              (reset! oauth/client mock-client)
-             (-> (create-log-record! "hello world" tid nil)
+             (-> (create-log-record! "hello world" tid nil nil)
                  (.then (fn [_]
                           (let [calls (:createRecord @(.-calls mock-client))
                                 call (first calls)
@@ -90,7 +105,26 @@
                             (is (= config/collection (:$type rec)))
                             (is (= "hello world" (:content rec)))
                             (is (some? (:createdAt rec)))
-                            (is (not (contains? rec :blueskyPost))))))
+                            (is (not (contains? rec :blueskyPost)))
+                            (is (not (contains? rec :embed))))))
+                 (.finally (fn []
+                             (reset! oauth/client nil)
+                             (done))))))))
+
+(deftest create-log-record-embed-identity-test
+  (testing "create-log-record! passes the embed through as an opaque JS object"
+    (async done
+           (let [mock-client (h/make-mock-client "did:plc:gijpvbkdbr56kazbdjhfvb3d")
+                 tid (util/now)
+                 create-log-record! #'oauth/create-log-record!
+                 embed #js {"$type" (str config/collection "#media")}]
+             (reset! oauth/client mock-client)
+             (-> (create-log-record! "with media" tid nil embed)
+                 (.then (fn [_]
+                          (let [call (first (:createRecord @(.-calls mock-client)))]
+                            ;; identity, not a copy: the blob-bearing embed
+                            ;; must not be round-tripped through js->clj
+                            (is (identical? embed (aget (:raw-record call) "embed"))))))
                  (.finally (fn []
                              (reset! oauth/client nil)
                              (done))))))))

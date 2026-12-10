@@ -1,5 +1,6 @@
 (ns bunnylog.feed
   (:require [bunnylog.config :as config]
+            [bunnylog.media :as media]
             [bunnylog.microcosm :as microcosm]
             [bunnylog.router :as router]
             [bunnylog.ui :as ui]
@@ -12,6 +13,27 @@
 
 (defn- post-list [] (js/document.getElementById "postlist-wrapper"))
 
+(defn- parse-embed
+  "Parses a record's embed union into a renderable map. Unknown embed types
+  are ignored (the union is open for future embed kinds)."
+  [^js embed]
+  (when embed
+    (condp = (aget embed "$type")
+      (str config/collection "#media")
+      {:type :media
+       :items (mapv (fn [^js item]
+                      (let [^js blob (.-blob item)]
+                        {:cid (media/blob-cid blob)
+                         :mime (.-mimeType blob)
+                         :alt (or (.-alt item) "")}))
+                    (array-seq (.-items embed)))}
+
+      (str config/collection "#gallery")
+      {:type :gallery
+       :uri (.-uri embed)}
+
+      nil)))
+
 (defn- record->entry
   "Converts an atproto repo record into a log entry map."
   [^js record]
@@ -23,6 +45,7 @@
      :bluesky-post (when bluesky-post
                      {:uri (.-uri bluesky-post)
                       :cid (.-cid bluesky-post)})
+     :embed (parse-embed (.-embed value))
      :rkey (:rkey (util/aturi-parts (.-uri record)))}))
 
 (defn- fetch-posts [cursor]
@@ -99,6 +122,57 @@
                              (.then (fn [_] (set! (.-innerHTML button) "copied! ✨"))))))
     button))
 
+(defn- render-embed
+  "Renders an entry's embed (attachments grid or gallery card), or nil.
+
+  Blobs are served through the Porxie proxy; images fall back to the direct
+  PDS route when the proxy fails. Blobs always belong to the record's repo,
+  which today is always the preview DID."
+  [embed]
+  (case (:type embed)
+    :media
+    (let [grid (.createElement js/document "div")]
+      (.add (.-classList grid) "attachment-grid")
+      (doseq [{:keys [cid mime alt]} (:items embed)]
+        (let [url (media/blob-url config/default-preview-did cid)]
+          (if (str/starts-with? mime "video/")
+            (let [video (.createElement js/document "video")]
+              (.setAttribute video "src" url)
+              (.setAttribute video "controls" "")
+              (.setAttribute video "playsinline" "")
+              (.setAttribute video "preload" "metadata")
+              (.setAttribute video "alt" alt)
+              (.appendChild grid video))
+            (let [img (.createElement js/document "img")]
+              (.setAttribute img "src" url)
+              (.setAttribute img "alt" alt)
+              (.setAttribute img "loading" "lazy")
+              ;; fall back to the PDS route when the proxy cannot serve the
+              ;; blob; guard so a failing fallback does not loop
+              (.addEventListener img "error"
+                                 (fn []
+                                   (when-not (.getAttribute img "data-fallback")
+                                     (.setAttribute img "data-fallback" "true")
+                                     (.setAttribute img "src"
+                                                    (media/blob-fallback-url
+                                                     config/default-preview-did cid)))))
+              (.appendChild grid img)))))
+      grid)
+
+    :gallery
+    (let [card (.createElement js/document "a")]
+      (.add (.-classList card) "gallery-card")
+      (.setAttribute card "href" (media/gallery-card-url (:uri embed)))
+      (.setAttribute card "target" "_blank")
+      (let [icon (.createElement js/document "span")]
+        (.add (.-classList icon) "material-symbols-rounded")
+        (.add (.-classList icon) "msr-photo_library")
+        (.appendChild card icon))
+      (.appendChild card (js/document.createTextNode "view gallery on grain"))
+      card)
+
+    nil))
+
 (defn- display-log
   "Renders a log entry as an element, without sanitizing its content."
   [entry]
@@ -114,6 +188,8 @@
     (set! (.-innerHTML log-element) (render-content (:content entry)))
     (.setAttribute log-element "tabIndex" 0)
     (.setAttribute log-element "aria-label" "entry")
+    (when-let [embed-element (render-embed (:embed entry))]
+      (.appendChild log-element embed-element))
 
     (-> (if-let [bluesky-post (:bluesky-post entry)]
           (let [parts (util/aturi-parts (:uri bluesky-post))]

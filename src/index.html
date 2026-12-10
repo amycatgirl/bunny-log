@@ -7,11 +7,11 @@
   <meta name="description" content="atmospheric micro blog detached from the sky" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="referrer" content="origin-when-cross-origin" />
-  
+
   <!-- network hints for known resources -->
-  <link rel="preconnect" href="https://constellation.microcosm.blue" /> 
-  <link rel="preload" href="/vendor/atproto.js" as="script"/>
-  <link rel="preload" href="/js/main.js" as="script"/>
+  <link rel="preconnect" href="https://constellation.microcosm.blue" />
+  <link rel="preload" href="/vendor/atproto.js" as="script" />
+  <link rel="preload" href="/js/main.js" as="script" />
   <link rel="preload" href="/styles/main.css" as="style" />
   <link rel="preload" href="/assets/fonts/Allo/allo.css" as="style" />
   <link rel="preload" href="/assets/fonts/MapleMono/MapleMono.css" as="style" />
@@ -69,10 +69,14 @@
         <p>an atmospheric micro blog detached from the sky</p>
       </hgroup>
       <nav role="tablist" focusgroup="tablist">
-        <button id="bl-tab-logs" role="tab" class="router-link" data-action="navigate" data-argument="log-preview" aria-selected="true">logs</button>
-        <button id="bl-tab-login" role="tab" class="router-link without-session" data-action="navigate" data-argument="login" aria-selected="false">log in</button>
-        <button id="bl-tab-composer" role="tab" class="router-link with-session" data-action="navigate" data-argument="log-new" aria-selected="false">post</button>
-        <button role="button" class="router-link with-session dangerous" data-action="broadcast" data-argument="destroy">log out</button>
+        <button id="bl-tab-logs" role="tab" class="router-link" data-action="navigate" data-argument="log-preview"
+          aria-selected="true">logs</button>
+        <button id="bl-tab-login" role="tab" class="router-link without-session" data-action="navigate"
+          data-argument="login" aria-selected="false">log in</button>
+        <button id="bl-tab-composer" role="tab" class="router-link with-session" data-action="navigate"
+          data-argument="log-new" aria-selected="false">post</button>
+        <button role="button" class="router-link with-session dangerous" data-action="broadcast"
+          data-argument="destroy">log out</button>
       </nav>
     </header>
     <dialog id="migration-prompt">
@@ -98,8 +102,13 @@
       <h2>new log</h2>
       <form id="log-form">
         <textarea id="log-content"></textarea>
+        <label for="log-attachments">attachments (up to 10 images or videos)</label>
+        <input type="file" id="log-attachments" accept="image/*,video/*" multiple />
+        <div id="log-attachments-previews" class="attachment-previews"></div>
+        <label for="log-gallery">or a grain gallery url</label>
+        <input type="text" id="log-gallery" placeholder="https://grain.social/profile/did:plc:…/gallery/…" />
         <div>
-          <input type="checkbox" id="do-crosspost" checked />
+          <input type="checkbox" id="do-crosspost" />
           <label for="do-crosspost">crosspost to bluesky?</label>
         </div>
         <button type="submit">

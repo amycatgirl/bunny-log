@@ -23,7 +23,78 @@
             "type": "ref",
             "ref": "com.atproto.repo.strongRef",
             "description": "Reference to the cross-posted version of the log, unavailable if content exceeds the lexicon's maximum length"
+          },
+          "embed": {
+            "type": "union",
+            "refs": ["#media", "#gallery"],
+            "description": "Attached media or an external gallery shown alongside this entry"
           }
+        }
+      }
+    },
+    "media": {
+      "type": "object",
+      "description": "Photos and videos attached to this entry",
+      "required": ["items"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "minLength": 1,
+          "maxLength": 10,
+          "items": {
+            "type": "ref",
+            "ref": "#mediaItem"
+          }
+        }
+      }
+    },
+    "mediaItem": {
+      "type": "object",
+      "description": "A single attached photo or video",
+      "required": ["blob"],
+      "properties": {
+        "blob": {
+          "type": "blob",
+          "accept": ["image/*", "video/*"],
+          "maxSize": 52428800,
+          "description": "The uploaded media blob"
+        },
+        "alt": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Alt text description of the media; may be omitted"
+        },
+        "aspectRatio": {
+          "type": "ref",
+          "ref": "#aspectRatio",
+          "description": "Display aspect ratio of the media"
+        }
+      }
+    },
+    "gallery": {
+      "type": "object",
+      "description": "A social.grain.gallery record to show instead of attachments",
+      "required": ["uri"],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "format": "at-uri",
+          "description": "AT URI of the social.grain.gallery record"
+        }
+      }
+    },
+    "aspectRatio": {
+      "type": "object",
+      "description": "Width/height aspect ratio",
+      "required": ["width", "height"],
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     }

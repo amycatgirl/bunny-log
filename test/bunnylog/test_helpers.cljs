@@ -334,15 +334,25 @@
         (set! (.-alert js/globalThis) prev-alert)))))
 
 (defn make-mock-client
-  "Creates a mock @atproto/lex Client recording `createRecord` calls."
-  [did & {:keys [create-record-fn]}]
-  (let [calls (atom {:createRecord []})]
+  "Creates a mock @atproto/lex Client recording `createRecord` and `uploadBlob` calls."
+  [did & {:keys [create-record-fn upload-blob-fn]}]
+  (let [calls (atom {:createRecord [] :uploadBlob []})]
     #js {:did did
          :calls calls
+         :uploadBlob (fn [body encoding]
+                       (swap! calls update :uploadBlob conj {:mime encoding :size (.-size body)})
+                       (if upload-blob-fn
+                         (upload-blob-fn body encoding)
+                         (js/Promise.resolve
+                          #js {:body #js {:blob #js {"$type" "blob"
+                                                     "ref" #js {"$link" (str "bafkmock" (count (:uploadBlob @calls)))}
+                                                     "mimeType" encoding
+                                                     "size" (.-size body)}}})))
          :createRecord (fn [record rkey options]
                          (let [opts (js->clj (or options #js {}) :keywordize-keys true)]
                            (swap! calls update :createRecord conj
                                   (cond-> {:record (js->clj record :keywordize-keys true)
+                                           :raw-record record
                                            :rkey rkey
                                            :repo (:repo opts)}
                                     (contains? opts :validate)

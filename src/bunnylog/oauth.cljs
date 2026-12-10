@@ -1,6 +1,7 @@
 (ns bunnylog.oauth
   (:require [bunnylog.config :as config]
             [bunnylog.feed :as feed]
+            [bunnylog.media :as media]
             [bunnylog.migration :as migration]
             [bunnylog.router :as router]
             [bunnylog.ui :as ui]
@@ -10,7 +11,8 @@
 (def oauth-scopes
   (str "atproto repo:app.bsky.feed.post?action=create"
        " repo:space.bunniesin.micro.log?action=delete"
-       " repo:space.bunniesin.log.entry?action=create"))
+       " repo:space.bunniesin.log.entry?action=create"
+       " blob:*/*"))
 
 (defonce client (atom nil))
 (defonce ^:private oauth-client (atom nil))
@@ -50,7 +52,7 @@
                               validate (assoc :validate true))))))
 
 (defn- set-busy! [form busy?]
-  (doseq [input (array-seq (.querySelectorAll form "button, input[type=checkbox]"))]
+  (doseq [input (array-seq (.querySelectorAll form "button, input, textarea"))]
     (if busy?
       (do (set! (.-disabled input) true)
           (.setAttribute input "aria-busy" "true"))
@@ -155,28 +157,84 @@
      tid
      {:validate true})))
 
-(defn- create-log-record! [content tid bluesky-post]
-  (create-record!
-   (cond-> {"$type" config/collection
-            "content" content
-            "createdAt" (.toISOString (js/Date.))}
-     bluesky-post (assoc "blueskyPost" bluesky-post))
-   tid))
+(defn- create-log-record! [content tid bluesky-post embed]
+  ;; The record is assembled via JS interop so an embed (which carries opaque
+  ;; blob references) is never round-tripped through clj->js.
+  (let [^js cl @client
+        record #js {"$type" config/collection
+                    "content" content
+                    "createdAt" (.toISOString (js/Date.))}]
+    (when bluesky-post
+      (aset record "blueskyPost"
+            #js {"uri" (get bluesky-post "uri")
+                 "cid" (get bluesky-post "cid")}))
+    (when embed
+      (aset record "embed" embed))
+    (.createRecord cl record tid (clj->js {:repo (.-did cl)}))))
 
-(defn- crosspost! [content tid]
+(defn- upload-attachments!
+  "Uploads all selected files and returns a promise of the #media embed."
+  [^js cl form]
+  (let [^js input (.querySelector form "#log-attachments")
+        files (array-seq (.-files input))]
+    (when (> (count files) media/max-attachments)
+      (throw (js/Error. (str "too many attachments (max "
+                             media/max-attachments ")"))))
+    (doseq [^js file files]
+      (when-let [error (media/validate-file file)]
+        (throw (js/Error. (str "\"" (.-name file) "\" " error)))))
+    (-> (js/Promise.all
+         (into-array (map (fn [^js file]
+                            ((aget (atproto-deps) "uploadBlob")
+                             cl file (.-type file)))
+                          files)))
+        (.then (fn [blob-refs]
+                 (media/media-embed (mapv media/attachment->record blob-refs)))))))
+
+(defn- build-embed!
+  "Returns a promise resolving to the entry's embed JS object, or nil.
+
+  Attachments and a gallery are mutually exclusive; the form enforces this in
+  the UI, and this is the authoritative check."
+  [^js cl form]
+  (let [gallery (media/parse-gallery-input
+                 (.-value (.querySelector form "#log-gallery")))
+        files (array-seq (.-files (.querySelector form "#log-attachments")))]
+    (cond
+      (and gallery (pos? (count files)))
+      (throw (js/Error. "attachments and a gallery are mutually exclusive"))
+
+      gallery (js/Promise.resolve (media/gallery-embed gallery))
+
+      (pos? (count files)) (upload-attachments! cl form)
+
+      :else (js/Promise.resolve nil))))
+
+(defn- crosspost! [content tid embed]
   (-> (create-crossposted-log tid content)
       (.then (fn [^js response]
                (let [^js data (.-body response)]
                  (create-log-record! content tid
                                      {"uri" (.-uri data)
-                                      "cid" (.-cid data)}))))))
+                                      "cid" (.-cid data)}
+                                     embed))))))
+
+(defn- reset-composer! [form]
+  (let [^js file-input (.querySelector form "#log-attachments")
+        ^js gallery-input (.querySelector form "#log-gallery")]
+    (set! (.-value file-input) "")
+    (set! (.-value gallery-input) "")
+    (media/render-composer-previews!
+     (.querySelector form "#log-attachments-previews") [])))
 
 (defn- create-log! [content form]
   (set-busy! form true)
   (let [tid (util/now)]
-    (-> (if (.-checked (.querySelector form "#do-crosspost"))
-          (crosspost! content tid)
-          (create-log-record! content tid nil))
+    (-> (build-embed! @client form)
+        (.then (fn [embed]
+                 (if (.-checked (.querySelector form "#do-crosspost"))
+                   (crosspost! content tid embed)
+                   (create-log-record! content tid nil embed))))
         (.then (fn [_] (router/navigate "log-preview")))
         (.catch (fn [error]
                   (ui/display-error "create" (str error))
@@ -184,7 +242,8 @@
         (.finally (fn []
                     (set-busy! form false)
                     ;; reset the form
-                    (set! (.-value (.querySelector form "#log-content")) ""))))))
+                    (set! (.-value (.querySelector form "#log-content")) "")
+                    (reset-composer! form))))))
 
 (defn start-migration! []
   (let [^js cl @client]
@@ -208,12 +267,29 @@
                            "destroy" (revoke-session!)
                            (js/console.warn "Unknown broadcasted type" (.-type detail))))))
 
-  (let [log-form (js/document.getElementById "log-form")]
+  (let [log-form (js/document.getElementById "log-form")
+        ^js file-input (.querySelector log-form "#log-attachments")
+        ^js gallery-input (.querySelector log-form "#log-gallery")
+        previews (.querySelector log-form "#log-attachments-previews")
+        render-previews! (fn []
+                           (media/render-composer-previews!
+                            previews (array-seq (.-files file-input))))]
     (.addEventListener log-form "submit"
                        (fn [event]
                          (.preventDefault event)
                          (create-log! (.-value (.querySelector log-form "#log-content"))
-                                      log-form))))
+                                      log-form)))
+    (.addEventListener file-input "change"
+                       (fn []
+                         ;; attachments and gallery are mutually exclusive
+                         (when (pos? (.-length (.-files file-input)))
+                           (set! (.-value gallery-input) ""))
+                         (render-previews!)))
+    (.addEventListener gallery-input "input"
+                       (fn []
+                         (when-not (str/blank? (.-value gallery-input))
+                           (set! (.-value file-input) "")
+                           (render-previews!)))))
 
   (let [login-form (js/document.getElementById "login-form")]
     (.addEventListener login-form "submit"

@@ -2,8 +2,9 @@
   (:require [bunnylog.config :as config]))
 
 ;; sloppy regex for matching atproto uri, they aren't compliant with rfc-3986
+;; identity may be a did (did:plc:...) or a handle (alice.example.com)
 (def ^:private re-aturi
-  #"^at://(?<identity>[a-z0-9:]+)/(?<collection>.+)/(?<rkey>.+)")
+  #"^at://(?<identity>[A-Za-z0-9._:-]+)/(?<collection>.+)/(?<rkey>.+)")
 
 (defn aturi-parts
   "Splits an AT URI into its identity, collection and record key."

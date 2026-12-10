@@ -504,3 +504,56 @@ button:disabled {
 dialog {
     z-index: 5;
 }
+
+/* ------------------------------------------------------------------ */
+/* attachments & gallery                                               */
+/* ------------------------------------------------------------------ */
+
+.attachment-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: .5rem;
+    margin-block: .75rem;
+
+    /* the log-wide link constraints don't apply to media */
+    & a {
+        max-width: none;
+        white-space: normal;
+    }
+
+    & img,
+    & video {
+        width: 100%;
+        height: 100%;
+        max-height: 20rem;
+        object-fit: cover;
+        border-radius: var(--md-corner-md);
+    }
+}
+
+.gallery-card {
+    display: flex;
+    align-items: center;
+    gap: .5ch;
+    max-width: none !important;
+    white-space: normal !important;
+    margin-block: .75rem;
+}
+
+form .attachment-previews {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+
+    &:empty {
+        display: none;
+    }
+
+    & .attachment-preview {
+        width: 6rem;
+        height: 6rem;
+        object-fit: cover;
+        border-radius: var(--md-corner-md);
+        border: 1px solid var(--c-outline);
+    }
+}

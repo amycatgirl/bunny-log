@@ -6,6 +6,7 @@
 
 ;; service configuration
 (def typeahead-provider "https://typeahead.waow.tech") ;; used for autocompletion on login
+(def handle-resolver "https://slingshot.microcosm.blue")
 (def default-preview-handle "bunniesin.space") ;; used to display the handle's name on home screen
 (def default-preview-did "did:plc:gijpvbkdbr56kazbdjhfvb3d") ;; used to fetch entries on home screen
 (def default-preview-pds "https://eurosky.social") ;; used to fetch entries on home screen (needs to match your account's host)

@@ -101,7 +101,11 @@
     <section aria-labelledby="bl-tab-composer" role="tabpanel" class="with-session page" id="log-new">
       <h2>new log</h2>
       <form id="log-form">
-        <textarea id="log-content"></textarea>
+        <textarea id="log-content" class="with-typeahead"></textarea>
+        <div class="typeahead-results" data-for="log-content"></div>
+        <p class="unimportant richtext-hint">
+          **bold** · *italic* · ~~strike~~ · `code` · links and @handles are linked automatically
+        </p>
         <label for="log-attachments">attachments (up to 10 images or videos)</label>
         <input type="file" id="log-attachments" accept="image/*,video/*" multiple />
         <div id="log-attachments-previews" class="attachment-previews"></div>

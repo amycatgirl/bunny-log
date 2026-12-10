@@ -2,6 +2,7 @@
   (:require [bunnylog.config :as config]
             [bunnylog.media :as media]
             [bunnylog.microcosm :as microcosm]
+            [bunnylog.richtext :as richtext]
             [bunnylog.router :as router]
             [bunnylog.ui :as ui]
             [bunnylog.util :as util]
@@ -34,6 +35,18 @@
 
       nil)))
 
+(defn- js-facets->clj [^js facets]
+  (if (some? facets)
+    (into []
+          (keep (fn [^js facet]
+                  (when-let [^js index (.-index facet)]
+                    {"index" {"byteStart" (.-byteStart index)
+                              "byteEnd" (.-byteEnd index)}
+                     "features" (mapv #(js->clj %)
+                                      (array-seq (or (.-features facet) #js [])))})))
+          (array-seq facets))
+    []))
+
 (defn- record->entry
   "Converts an atproto repo record into a log entry map."
   [^js record]
@@ -46,6 +59,7 @@
                      {:uri (.-uri bluesky-post)
                       :cid (.-cid bluesky-post)})
      :embed (parse-embed (.-embed value))
+     :facets (js-facets->clj (.-facets value))
      :rkey (:rkey (util/aturi-parts (.-uri record)))}))
 
 (defn- fetch-posts [cursor]
@@ -67,11 +81,15 @@
                    (mapv record->entry (array-seq records))))))))
 
 (defn- render-content
-  "Renders the raw log content into paragraphs, without sanitizing it."
-  [content]
-  (->> (str/split (or content "") #"\n\n")
-       (map (fn [line] (str "<p>" (str/replace line #"\r\n|\n\r|\n" "<br />") "</p>")))
-       (str/join "")))
+  "Renders log content into paragraphs. Entries with facets are rendered as rich
+  text (and escaped); older entries keep the raw-HTML behaviour."
+  ([content] (render-content content nil))
+  ([content facets]
+   (if (seq facets)
+     (richtext/render-html content facets)
+     (->> (str/split (or content "") #"\n\n")
+          (map (fn [line] (str "<p>" (str/replace line #"\r\n|\n\r|\n" "<br />") "</p>")))
+          (str/join "")))))
 
 (defn- render-meta
   [entry likes bluesky-url]
@@ -185,7 +203,7 @@
                     (.set (.-searchParams url) "log" (:rkey entry))
                     (.toString url))]
     (.add (.-classList log-element) "log")
-    (set! (.-innerHTML log-element) (render-content (:content entry)))
+    (set! (.-innerHTML log-element) (render-content (:content entry) (:facets entry)))
     (.setAttribute log-element "tabIndex" 0)
     (.setAttribute log-element "aria-label" "entry")
     (when-let [embed-element (render-embed (:embed entry))]

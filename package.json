@@ -16,14 +16,6 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "devEngines": {
-    "packageManager": {
-      "name": "pnpm",
-      "version": "12.9.0",
-      "onFail": "download"
-    }
-  },
-  "packageManager": "pnpm@12.9.0",
   "type": "module",
   "devDependencies": {
     "esbuild": "^0.28.2",

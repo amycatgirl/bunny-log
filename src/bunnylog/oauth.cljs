@@ -3,6 +3,7 @@
             [bunnylog.feed :as feed]
             [bunnylog.media :as media]
             [bunnylog.migration :as migration]
+            [bunnylog.richtext :as richtext]
             [bunnylog.router :as router]
             [bunnylog.ui :as ui]
             [bunnylog.util :as util]
@@ -65,7 +66,7 @@
   (js/console.debug "[OAUTH]" "performing beforeLogin check for handle" identifier)
   (-> (js/fetch (util/make-xrpc "com.atproto.identity.resolveHandle"
                                 {:handle identifier}
-                                "https://api.bsky.app"))
+                                config/handle-resolver))
       (.then (fn [response] (.json response)))
       (.then (fn [^js data]
                (if (contains? config/allowed-dids (.-did data))
@@ -143,21 +144,26 @@
                                (str (subs content 0 (min 60 (count content))) "...")
                                "")}})
 
-(defn- create-crossposted-log [tid content]
-  (let [segments (util/grapheme-segments (util/strip-html content))
-        text (if (> (count segments) 300)
-               (str (str/join "" (take 296 segments)) "...")
-               (str/join "" segments))]
+(defn- create-crossposted-log [tid content & [facets]]
+  (let [plain (if (seq facets) content (util/strip-html content))
+        segments (util/grapheme-segments plain)
+        truncated? (> (count segments) 300)
+        prefix (if truncated?
+                 (str/join "" (take 296 segments))
+                 (str/join "" segments))
+        text (if truncated? (str prefix "...") prefix)
+        bsky-facets (richtext/fit-facets (richtext/bsky-facets facets) prefix)]
     (create-record!
-     {"$type" "app.bsky.feed.post"
-      "text" text
-      "embed" (generate-embed-for-content
-               (count segments) content tid)
-      "createdAt" (.toISOString (js/Date.))}
+     (cond-> {"$type" "app.bsky.feed.post"
+              "text" text
+              "embed" (generate-embed-for-content
+                       (count segments) content tid)
+              "createdAt" (.toISOString (js/Date.))}
+       (seq bsky-facets) (assoc "facets" bsky-facets))
      tid
      {:validate true})))
 
-(defn- create-log-record! [content tid bluesky-post embed]
+(defn- create-log-record! [content tid bluesky-post embed facets]
   ;; The record is assembled via JS interop so an embed (which carries opaque
   ;; blob references) is never round-tripped through clj->js.
   (let [^js cl @client
@@ -170,6 +176,8 @@
                  "cid" (get bluesky-post "cid")}))
     (when embed
       (aset record "embed" embed))
+    (when (seq facets)
+      (aset record "facets" (clj->js facets)))
     (.createRecord cl record tid (clj->js {:repo (.-did cl)}))))
 
 (defn- upload-attachments!
@@ -210,14 +218,14 @@
 
       :else (js/Promise.resolve nil))))
 
-(defn- crosspost! [content tid embed]
-  (-> (create-crossposted-log tid content)
+(defn- crosspost! [content tid facets embed]
+  (-> (create-crossposted-log tid content facets)
       (.then (fn [^js response]
                (let [^js data (.-body response)]
                  (create-log-record! content tid
                                      {"uri" (.-uri data)
                                       "cid" (.-cid data)}
-                                     embed))))))
+                                     embed facets))))))
 
 (defn- reset-composer! [form]
   (let [^js file-input (.querySelector form "#log-attachments")
@@ -230,11 +238,13 @@
 (defn- create-log! [content form]
   (set-busy! form true)
   (let [tid (util/now)]
-    (-> (build-embed! @client form)
-        (.then (fn [embed]
-                 (if (.-checked (.querySelector form "#do-crosspost"))
-                   (crosspost! content tid embed)
-                   (create-log-record! content tid nil embed))))
+    (-> (richtext/parse content)
+        (.then (fn [{:keys [text facets]}]
+                 (-> (build-embed! @client form)
+                     (.then (fn [embed]
+                              (if (.-checked (.querySelector form "#do-crosspost"))
+                                (crosspost! text tid facets embed)
+                                (create-log-record! text tid nil embed facets)))))))
         (.then (fn [_] (router/navigate "log-preview")))
         (.catch (fn [error]
                   (ui/display-error "create" (str error))

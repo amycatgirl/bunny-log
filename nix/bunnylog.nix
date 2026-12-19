@@ -29,17 +29,14 @@ let
       ../src/bunnylog
       ../src/styles
       ../src/assets/favicon.svg
-      ../src/assets/iosevka/Iosevka.css
-      ../src/assets/iosevka/WOFF2
-      ../src/assets/iosevka_aile/IosevkaAile.css
-      ../src/assets/iosevka_aile/WOFF2
+      ../src/assets/fonts
     ];
   };
 
   pnpmDeps = fetchPnpmDeps {
     inherit pname version src;
     fetcherVersion = 4;
-    hash = "sha256-j6KLjJpwB5TZvF7OuH8awlgKcW4Brioo5vkIfLIDCfw=";
+    hash = "sha256-tA2YdQtlKzJBACTIbKtH4OLo4gi9mw69XMtv27NkrT0=";
   };
 in
 stdenv.mkDerivation {

@@ -41,6 +41,7 @@
               nodejs_24
               pnpm
               jdk21
+              clojure
               python3
               typescript-language-server
               atproto-goat
